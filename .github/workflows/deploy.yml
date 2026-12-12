@@ -65,17 +65,39 @@ jobs:
             echo "First install explicitly permitted."
             exit 0
           fi
-          # Match the existing TBT FTPS deployment account and host TLS
-          # configuration. Do not silently create a nested incorrect path.
-          if ! listing=$(curl --silent --show-error --insecure --ssl-reqd --connect-timeout 30 \
-             --user "$FTP_USERNAME:$FTP_PASSWORD" --list-only "ftp://$FTP_SERVER:21/$server_dir" 2>/dev/null); then
-            echo "::error::Cannot list destination. For a genuine first install, run manually with allow_create."
+          # Verify the actual installed bootstrap over the same FTPS account.
+          # Some FTP servers reject NLST or reset the listing data connection;
+          # retrieving the known small file is a stronger destination check.
+          # Try both directory traversal modes, and retry transient resets.
+          target_url="ftp://$FTP_SERVER:21/${server_dir}tbt-test-publisher.php"
+          bootstrap=$(mktemp)
+          trap 'rm -f "$bootstrap"' EXIT
+          verified=false
+          for method in multicwd singlecwd; do
+            for passive in epsv pasv; do
+              flags=()
+              if [ "$passive" = pasv ]; then flags+=(--disable-epsv); fi
+              if curl --silent --show-error --insecure --ssl-reqd --connect-timeout 30 \
+                   --max-time 60 --ftp-method "$method" "${flags[@]}" \
+                   --user "$FTP_USERNAME:$FTP_PASSWORD" --output "$bootstrap" "$target_url" 2>/dev/null; then
+                if grep -qE 'Plugin Name:[[:space:]]*TBT Test Publisher' "$bootstrap"; then
+                  verified=true
+                  break 2
+                fi
+                echo "::error::Downloaded bootstrap is not TBT Test Publisher. Check FTP_SERVER_DIR."
+                exit 1
+              else
+                code=$?
+                echo "::warning::FTPS bootstrap check failed (curl exit $code; $method/$passive)."
+                sleep 15
+              fi
+            done
+          done
+          if [ "$verified" != true ]; then
+            echo "::error::Cannot verify the installed TBT Test Publisher bootstrap over FTPS. Check the FTP account/path and curl exit codes above. Do not use allow_create for an existing installation."
             exit 1
           fi
-          if ! printf '%s\n' "$listing" | tr -d '\r' | grep -qE '(^|/)tbt-test-publisher\.php$'; then
-            echo "::error::Destination does not contain tbt-test-publisher.php. Check FTP_SERVER_DIR or explicitly allow first install."
-            exit 1
-          fi
+          echo "Verified installed TBT Test Publisher."
       - name: Let the preflight connection close
         run: sleep 15
       - name: Sync changed files
