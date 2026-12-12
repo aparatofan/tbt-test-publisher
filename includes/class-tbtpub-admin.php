@@ -126,7 +126,7 @@ final class TBTPUB_Admin {
 						<label class="tbtpub-label" for="tbtpub-area">Area</label>
 						<select id="tbtpub-area" name="area">
 							<option value="">Not classified</option>
-							<?php foreach ( array( 'grammar' => 'Grammar', 'vocabulary' => 'Vocabulary' ) as $key => $label ) : ?>
+							<?php foreach ( array( 'grammar' => 'Grammar', 'vocabulary' => 'Vocabulary', 'functions' => 'Functions' ) as $key => $label ) : ?>
 								<option value="<?php echo esc_attr( $key ); ?>" <?php selected( get_post_meta( $id, '_tbtpub_area', true ), $key ); ?>><?php echo esc_html( $label ); ?></option>
 							<?php endforeach; ?>
 						</select>
