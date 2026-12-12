@@ -45,7 +45,7 @@ final class TBTPUB_Posts {
 			$level = $test->level ?? '';
 			$tags = $test->tags ?? '';
 		}
-		$area = in_array( $area, array( 'grammar', 'vocabulary' ), true ) ? $area : '';
+		$area = in_array( $area, array( 'grammar', 'vocabulary', 'functions' ), true ) ? $area : '';
 		$level = in_array( $level, array( 'A1', 'A2', 'B1', 'B2', 'C1', 'C2' ), true ) ? $level : '';
 		$tags = mb_substr( $tags, 0, 1000 );
 		$data = array(
