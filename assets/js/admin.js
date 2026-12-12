@@ -20,6 +20,8 @@
     el('value-label').textContent = label;
     value.placeholder = placeholder;
     el('hint').textContent = hint;
+    el('classification').hidden = source === 'tbt';
+    el('inherited').hidden = source !== 'tbt';
     el('preview-title').textContent = title.value.trim() || 'Your test title';
     el('preview-excerpt').textContent = excerpt.value.trim() || 'Your test excerpt will appear here.';
     el('preview-action').textContent = source === 'multidecker' ? 'Start practising' : 'Start test';

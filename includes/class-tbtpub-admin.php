@@ -44,7 +44,7 @@ final class TBTPUB_Admin {
 			wp_send_json_error( array( 'message' => 'Your session has expired or you do not have permission.' ), 403 );
 		}
 		$input = array();
-		foreach ( array( 'id', 'title', 'excerpt', 'image', 'source', 'value' ) as $key ) {
+		foreach ( array( 'id', 'title', 'excerpt', 'image', 'source', 'value', 'area', 'level', 'tags' ) as $key ) {
 			$input[ $key ] = isset( $_POST[ $key ] ) && is_string( $_POST[ $key ] ) ? wp_unslash( $_POST[ $key ] ) : '';
 		}
 		$id = TBTPUB_Posts::save( $input );
@@ -122,6 +122,25 @@ final class TBTPUB_Admin {
 					<label class="tbtpub-label" id="tbtpub-value-label" for="tbtpub-value">Test shortcode</label>
 					<input type="text" id="tbtpub-value" name="value" required value="<?php echo esc_attr( $value ); ?>" aria-describedby="tbtpub-hint" autocomplete="off">
 					<p class="tbtpub-hint" id="tbtpub-hint"></p>
+					<div id="tbtpub-classification">
+						<label class="tbtpub-label" for="tbtpub-area">Area</label>
+						<select id="tbtpub-area" name="area">
+							<option value="">Not classified</option>
+							<?php foreach ( array( 'grammar' => 'Grammar', 'vocabulary' => 'Vocabulary' ) as $key => $label ) : ?>
+								<option value="<?php echo esc_attr( $key ); ?>" <?php selected( get_post_meta( $id, '_tbtpub_area', true ), $key ); ?>><?php echo esc_html( $label ); ?></option>
+							<?php endforeach; ?>
+						</select>
+						<label class="tbtpub-label" for="tbtpub-level">CEF level</label>
+						<select id="tbtpub-level" name="level">
+							<option value="">Not classified</option>
+							<?php foreach ( array( 'A1', 'A2', 'B1', 'B2', 'C1', 'C2' ) as $level ) : ?>
+								<option <?php selected( get_post_meta( $id, '_tbtpub_level', true ), $level ); ?>><?php echo esc_html( $level ); ?></option>
+							<?php endforeach; ?>
+						</select>
+						<label class="tbtpub-label" for="tbtpub-tags">Tags (comma-separated)</label>
+						<input type="text" id="tbtpub-tags" name="tags" maxlength="1000" value="<?php echo esc_attr( get_post_meta( $id, '_tbtpub_tags', true ) ); ?>" placeholder="articles, business English">
+					</div>
+					<p class="tbtpub-hint" id="tbtpub-inherited">Area, level and tags are inherited from Test Maker. Edit them in the Test Maker builder.</p>
 					<div class="tbtpub-category"><span class="dashicons dashicons-yes-alt"></span> Category: <strong>Tests and Quizzes</strong><small>ID: 525</small></div>
 					<button type="submit" class="tbtpub-button tbtpub-primary" id="tbtpub-submit" <?php disabled( ! term_exists( TBTPUB_CATEGORY, 'category' ) ); ?>><?php echo $post ? 'Save changes' : 'Publish test'; ?></button>
 					<p id="tbtpub-feedback" class="tbtpub-feedback" role="status" aria-live="polite" hidden></p>
