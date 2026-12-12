@@ -35,6 +35,19 @@ final class TBTPUB_Posts {
 		if ( is_wp_error( $source ) ) {
 			return $source;
 		}
+		// TBT classification belongs to Test Maker; other sources have local metadata.
+		$area = $input['area'] ?? '';
+		$level = $input['level'] ?? '';
+		$tags = sanitize_text_field( $input['tags'] ?? '' );
+		if ( 'tbt' === $type ) {
+			$test = TBTTM_DB::get_test_by_slug( $source['slug'] );
+			$area = $test->area ?? '';
+			$level = $test->level ?? '';
+			$tags = $test->tags ?? '';
+		}
+		$area = in_array( $area, array( 'grammar', 'vocabulary' ), true ) ? $area : '';
+		$level = in_array( $level, array( 'A1', 'A2', 'B1', 'B2', 'C1', 'C2' ), true ) ? $level : '';
+		$tags = mb_substr( $tags, 0, 1000 );
 		$data = array(
 			'post_type' => 'post',
 			'post_title' => $title,
@@ -42,7 +55,7 @@ final class TBTPUB_Posts {
 			'post_content' => $source['shortcode'],
 			'comment_status' => 'closed',
 			'ping_status' => 'closed',
-			'meta_input' => array( self::SOURCE => $type, self::URL => $source['url'] ),
+			'meta_input' => array( self::SOURCE => $type, self::URL => $source['url'], '_tbtpub_area' => $area, '_tbtpub_level' => $level, '_tbtpub_tags' => $tags ),
 		);
 		if ( $id ) {
 			$data['ID'] = $id;
