@@ -69,7 +69,19 @@ jobs:
           # Some FTP servers reject NLST or reset the listing data connection;
           # retrieving the known small file is a stronger destination check.
           # Try both directory traversal modes, and retry transient resets.
-          target_url="ftp://$FTP_SERVER:21/${server_dir}tbt-test-publisher.php"
+          # Encode the FTP path rather than interpolating raw secret text into
+          # a URL. Spaces, percent signs, brackets and other legal directory
+          # characters otherwise cause curl error 3 before any connection.
+          export TBT_FTP_TARGET_DIR="$server_dir"
+          target_url=$(python3 - <<'PY'
+          import os
+          from urllib.parse import quote
+          host = os.environ["FTP_SERVER"].strip()
+          path = os.environ["TBT_FTP_TARGET_DIR"] + "tbt-test-publisher.php"
+          print("ftp://" + host + ":21/" + quote(path, safe="/"))
+          PY
+          )
+          echo "::add-mask::$target_url"
           bootstrap=$(mktemp)
           trap 'rm -f "$bootstrap"' EXIT
           verified=false
@@ -77,7 +89,7 @@ jobs:
             for passive in epsv pasv; do
               flags=()
               if [ "$passive" = pasv ]; then flags+=(--disable-epsv); fi
-              if curl --silent --show-error --insecure --ssl-reqd --connect-timeout 30 \
+              if curl --globoff --silent --show-error --insecure --ssl-reqd --connect-timeout 30 \
                    --max-time 60 --ftp-method "$method" "${flags[@]}" \
                    --user "$FTP_USERNAME:$FTP_PASSWORD" --output "$bootstrap" "$target_url" 2>/dev/null; then
                 if grep -qE 'Plugin Name:[[:space:]]*TBT Test Publisher' "$bootstrap"; then
